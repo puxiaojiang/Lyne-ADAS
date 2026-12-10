@@ -1,0 +1,116 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/MainActivity.kt b/app/src/main/java/com/lyne/adas/l1/MainActivity.kt
+index cbdadc7..02384ce 100644
+--- a/app/src/main/java/com/lyne/adas/l1/MainActivity.kt
++++ b/app/src/main/java/com/lyne/adas/l1/MainActivity.kt
+@@ -10,6 +10,9 @@ import androidx.activity.compose.setContent
+ import androidx.activity.result.contract.ActivityResultContracts
+ import androidx.camera.view.PreviewView
+ import androidx.compose.animation.togetherWith
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.ui.Modifier
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -121,6 +124,23 @@ class MainActivity : ComponentActivity() {
+                 return@LyneTheme
+             }
+ 
++            // The HUD (and the camera PreviewView inside it) stays composed underneath every other
++            // screen. Removing it would detach the PreviewView, destroy its Surface, and a pipeline
++            // restart from Settings/Calibration would then bind the preview to that dead surface —
++            // leaving the driver with a permanently black camera view.
++            Box(Modifier.fillMaxSize()) {
++            HudScreen(
++                state = state,
++                previewView = previewView,
++                onToggleMute = { controller.toggleMute() },
++                onOpenCalibration = { calibBack = Screen.HUD; screen = Screen.CALIB },
++                onOpenSettings = { screen = Screen.SETTINGS },
++                onOpenSession = { screen = Screen.SESSION },
++                onCycleDayNight = { controller.setDayNightMode(nextMode(state.dayNightMode)) },
++                onFixLocation = ::fixLocation,
++                interactive = screen == Screen.HUD,
++            )
++
+             androidx.compose.animation.AnimatedContent(
+                 screen,
+                 transitionSpec = {
+@@ -129,16 +149,7 @@ class MainActivity : ComponentActivity() {
+                 },
+                 label = "screen",
+             ) { current -> when (current) {
+-                Screen.HUD -> HudScreen(
+-                    state = state,
+-                    previewView = previewView,
+-                    onToggleMute = { controller.toggleMute() },
+-                    onOpenCalibration = { calibBack = Screen.HUD; screen = Screen.CALIB },
+-                    onOpenSettings = { screen = Screen.SETTINGS },
+-                    onOpenSession = { screen = Screen.SESSION },
+-                    onCycleDayNight = { controller.setDayNightMode(nextMode(state.dayNightMode)) },
+-                    onFixLocation = ::fixLocation,
+-                )
++                Screen.HUD -> Box(Modifier.fillMaxSize())
+                 Screen.SETTINGS -> SettingsScreen(
+                     state = state,
+                     config = config,
+@@ -151,6 +162,7 @@ class MainActivity : ComponentActivity() {
+                     onClose = { screen = Screen.HUD },
+                     onOpenCalibration = { calibBack = Screen.SETTINGS; screen = Screen.CALIB },
+                     onOpenClips = { clipsBack = Screen.SETTINGS; screen = Screen.CLIPS },
++                    onPreviewVoice = { controller.previewVoice() },
+                     extraCards = {
+                         CarReminderCard(
+                             enabled = carReminder.value,
+@@ -194,6 +206,7 @@ class MainActivity : ComponentActivity() {
+                     onClose = { screen = clipsBack },
+                 )
+             } }
++            }
+         }
+     }
+ 
+@@ -240,7 +253,12 @@ class MainActivity : ComponentActivity() {
+     override fun onDestroy() { super.onDestroy(); controller.release() }
+ 
+     private fun maybeStart() {
+-        if (onboarded.value && disclaimerOk.value && cameraGranted.value) controller.start(previewView)
++        if (onboarded.value && disclaimerOk.value && cameraGranted.value) {
++            // Start after the next layout pass so the PreviewView already has a live Surface when
++            // CameraX binds: binding to a request made before the view is attached can leave the
++            // preview black on some devices.
++            previewView.post { controller.start(previewView) }
++        }
+     }
+ 
+     // --- Car Bluetooth reminder ---
+@@ -258,8 +276,8 @@ class MainActivity : ComponentActivity() {
+         carAddress.value = settings.carDeviceAddress
+         carStatus.value = when {
+             !wanted -> null
+-            !btOk -> "Bluetooth permission is off, so Lyne cannot see your car connect. Allow \"Nearby devices\" for Lyne in system settings."
+-            !CarConnectReceiver.canPostNotifications(this) -> "Notifications are blocked for Lyne, so the reminder cannot appear. Allow them in system settings."
++            !btOk -> "蓝牙权限未开启，Lyne 无法感知车机连接。请在系统设置里给 Lyne 允许“附近的设备”。"
++            !CarConnectReceiver.canPostNotifications(this) -> "Lyne 的通知被拦截，提醒无法弹出。请在系统设置里允许通知。"
+             else -> null
+         }
+     }
+@@ -278,11 +296,11 @@ class MainActivity : ComponentActivity() {
+         when {
+             !CarConnectReceiver.hasBluetoothPermission(this) -> {
+                 settings.carReminder = false; syncCarReminder()
+-                carStatus.value = "Without the Bluetooth (\"Nearby devices\") permission Lyne cannot tell when your car connects. Reminder left off."
++                carStatus.value = "没有蓝牙（“附近的设备”）权限，Lyne 无法判断车机何时连接。提醒保持关闭。"
+             }
+             !CarConnectReceiver.canPostNotifications(this) -> {
+                 settings.carReminder = false; syncCarReminder()
+-                carStatus.value = "Without notification permission the reminder cannot appear. Reminder left off."
++                carStatus.value = "没有通知权限，提醒无法弹出。提醒保持关闭。"
+             }
+             else -> enableCarReminder()
+         }
+@@ -376,3 +394,4 @@ class MainActivity : ComponentActivity() {
+ 
+     private enum class Screen { HUD, SETTINGS, CALIB, SESSION, TRIPS, CLIPS }
+ }
++
