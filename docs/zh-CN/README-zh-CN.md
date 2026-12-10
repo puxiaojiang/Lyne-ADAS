@@ -4,12 +4,15 @@
 
 ## 这份补丁是什么 / What this is
 
-Lyne ADAS 的简体中文分支：界面全量汉化、语音播报改用系统 TTS（zh-CN）、并修复了一个崩溃级缺陷——任何触发 `AdasController.restart()` 的设置改动之后，HUD 预览会永久黑屏。
+Lyne ADAS 的简体中文分支：界面全量汉化、语音播报改用系统自带 TTS（zh-CN）、并修复了一个崩溃级缺陷——任何触发 `AdasController.restart()` 的设置改动之后，HUD 预览会永久黑屏。
 
-补丁是针对 `main`（2026-12-10）的纯 `git diff`，已验证可干净应用：
+补丁是针对 `main`（2026-12-10）的纯 `git diff`，已切分为 `docs/zh-CN/patches/part-01..part-32`，每片只改一个或几个文件，方便逐条 review。已验证：在 `main` 上按顺序应用后，源码与 2.4.1-zh 构建树一致。
 
 ```bash
-for f in docs/zh-CN/patches/part-*.patch; do git apply "$f"; done
+git clone https://github.com/Sherin-SEF-AI/Lyne-ADAS.git && cd Lyne-ADAS
+# 分片补丁的行数头有少量偏移，统一加 --recount 最稳
+for f in docs/zh-CN/patches/part-*.patch; do git apply --recount "$f"; done
+gradle assembleDebug   # 或 assembleRelease（需自备签名）
 ```
 
 ## 1) 修复：改设置/校准后 HUD 预览永久黑屏
@@ -30,7 +33,7 @@ DeferrableSurface ... Surface terminated[total_surfaces=0]
 
 ## 2) 语音：改用系统自带中文 TTS
 
-- `VoiceAnnouncer`：明确 `Locale.CHINA`，优先系统 TTS 引擎；初始化失败或语言不可用时有日志与降级路径。
+- `VoiceAnnouncer`：明确 `Locale.CHINA`，优先系统 TTS 引擎；初始化失败或语言不可用时有日志与降级路径；播报走 `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` 通道。
 - 新增试听能力：`VoiceAnnouncer.preview()`、`AlertManager.previewVoice()`、`AdasController.previewVoice()`，设置页「试听语音」按钮可直接听到当前音色与音量。
 - `SettingsScreen` 语音区显示播报状态（language / engine / result code），便于排查 TTS 问题。
 - `AndroidManifest.xml` 增加 `<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>`（Android 11+ 包可见性要求）。
@@ -41,7 +44,7 @@ DeferrableSurface ... Surface terminated[total_surfaces=0]
 
 ## 4) 版本
 
-`versionCode 7` / `versionName "2.4.1-zh"`（part-10 补丁）。
+`versionCode 7` / `versionName "2.4.1-zh"`（part-20 补丁）。
 
 ## 验证情况 / Validation
 
