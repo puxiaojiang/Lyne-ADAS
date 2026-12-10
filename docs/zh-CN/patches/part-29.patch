@@ -1,0 +1,44 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/ui/OnboardingScreen.kt b/app/src/main/java/com/lyne/adas/l1/ui/OnboardingScreen.kt
+index 95e3d6c..7b6826c 100644
+--- a/app/src/main/java/com/lyne/adas/l1/ui/OnboardingScreen.kt
++++ b/app/src/main/java/com/lyne/adas/l1/ui/OnboardingScreen.kt
+@@ -160,27 +160,27 @@ private fun Step.icon(): ImageVector = when (this) {
+ }
+ 
+ private fun Step.title() = when (this) {
+-    Step.WELCOME -> "Your second pair of eyes"
++    Step.WELCOME -> "你的第二双眼睛"
+     Step.SAFETY -> SafetyDisclaimer.TITLE
+-    Step.MOUNT -> "Mount your phone"
+-    Step.PERMISSIONS -> "Camera and location"
+-    Step.VEHICLE -> "What do you drive?"
++    Step.MOUNT -> "固定好手机"
++    Step.PERMISSIONS -> "相机与定位"
++    Step.VEHICLE -> "你开的是什么车？"
+ }
+ 
+ private fun Step.body() = when (this) {
+-    Step.WELCOME -> "Lyne watches the road through your phone's camera and warns you about collisions, pedestrians, riders and lane drift. It runs entirely on your phone: no account, no cloud, works offline."
+-    Step.SAFETY -> "Lyne is a driver aid, not an autopilot. Please read and accept these points."
+-    Step.MOUNT -> "A good mount makes warnings accurate. Lyne reads the phone's tilt from its sensors and corrects for it automatically."
+-    Step.PERMISSIONS -> "Lyne needs the camera to see the road and your location for speed. Without speed it can't tell oncoming or passing traffic from a real hazard. Nothing leaves your phone."
+-    Step.VEHICLE -> "Lyne uses the camera's height above the road to judge distance. You can change this later in Calibration, and Lyne keeps refining it as you drive."
++    Step.WELCOME -> "Lyne 用手机摄像头观察前方道路，对碰撞、行人、骑手和车道偏离发出提醒。全部在本机运行：无需账号、不上云、断网也能用。"
++    Step.SAFETY -> "Lyne 只是驾驶辅助，不是自动驾驶。请阅读并同意以下要点。"
++    Step.MOUNT -> "固定得稳，提醒才准。Lyne 会用传感器读取手机倾角并自动校正。"
++    Step.PERMISSIONS -> "Lyne 需要相机来看路、需要定位来获取车速。没有车速就无法区分对向来车、超车与真正的危险。所有数据都不会离开手机。"
++    Step.VEHICLE -> "Lyne 用摄像头离地高度来估算距离。之后可以在“校准”里修改，行驶中它还会持续自动修正。"
+ }
+ 
+ @Composable
+ private fun Features() {
+     val items = listOf(
+-        Icons.Filled.DirectionsCar to "Forward collision and tailgating warnings",
+-        Icons.Filled.VerifiedUser to "Pedestrians, riders and animals in your path",
+-        Icons.Filled.MyLocation to "Lane departure and speed-limit reminders",
++        Icons.Filled.DirectionsCar to "前向碰撞与车距过近提醒",
++        Icons.Filled.VerifiedUser to "本车道内的行人、骑手和动物",
++        Icons.Filled.MyLocation to "车道偏离与限速提醒",
+     )
+     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { items.forEach { (ic, t) -> CompactRow(ic, t) } }
+ }
