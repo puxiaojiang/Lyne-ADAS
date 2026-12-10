@@ -1,0 +1,55 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/ui/SessionScreen.kt b/app/src/main/java/com/lyne/adas/l1/ui/SessionScreen.kt
+index f767d41..dc9c4bb 100644
+--- a/app/src/main/java/com/lyne/adas/l1/ui/SessionScreen.kt
++++ b/app/src/main/java/com/lyne/adas/l1/ui/SessionScreen.kt
+@@ -46,19 +46,19 @@ fun SessionScreen(state: AdasUiState, onExport: () -> Unit, onOpenTrips: () -> U
+     val p = palette()
+     val s = state.session
+     LyneScaffold(
+-        "This drive", onClose,
+-        actions = { IconButton(Icons.Filled.IosShare, "Export events", p.text, onExport) },
++        "本次行程", onClose,
++        actions = { IconButton(Icons.Filled.IosShare, "导出事件", p.text, onExport) },
+     ) {
+         Row(Modifier.fillMaxWidth().weight(1f).padding(top = 16.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+             // Left: stats and navigation.
+             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+-                    StatTile("Duration", s?.let { fmtDuration(it.durationMs) } ?: "0:00", Modifier.weight(1f), Icons.Filled.Schedule)
+-                    StatTile("Distance", s?.let { "%.1f km".format(it.distanceKm) } ?: "0.0 km", Modifier.weight(1f), Icons.Filled.Route)
++                    StatTile("时长", s?.let { fmtDuration(it.durationMs) } ?: "0:00", Modifier.weight(1f), Icons.Filled.Schedule)
++                    StatTile("里程", s?.let { "%.1f km".format(it.distanceKm) } ?: "0.0 km", Modifier.weight(1f), Icons.Filled.Route)
+                 }
+                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+-                    StatTile("Top speed", s?.let { if (it.maxSpeedKph > 0f) "${it.maxSpeedKph.toInt()} km/h" else "—" } ?: "—", Modifier.weight(1f), Icons.Filled.Speed)
+-                    StatTile("Warnings", s?.totalAlerts?.toString() ?: "0", Modifier.weight(1f), Icons.Filled.Warning)
++                    StatTile("最高车速", s?.let { if (it.maxSpeedKph > 0f) "${it.maxSpeedKph.toInt()} km/h" else "—" } ?: "—", Modifier.weight(1f), Icons.Filled.Speed)
++                    StatTile("提醒次数", s?.totalAlerts?.toString() ?: "0", Modifier.weight(1f), Icons.Filled.Warning)
+                 }
+                 s?.alertCounts?.takeIf { it.isNotEmpty() }?.let { counts ->
+                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+@@ -66,20 +66,20 @@ fun SessionScreen(state: AdasUiState, onExport: () -> Unit, onOpenTrips: () -> U
+                     }
+                 }
+                 SurfaceCard {
+-                    ListRow("Trip history", "Past drives with route and warnings", Icons.Filled.History, onClick = onOpenTrips) {
++                    ListRow("行程历史", "过往行程、路线与提醒", Icons.Filled.History, onClick = onOpenTrips) {
+                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.textDim)
+                     }
+                     RowDivider()
+-                    ListRow("Dashcam clips", "Saved around critical warnings", Icons.Filled.Movie, onClick = onOpenClips) {
++                    ListRow("行车片段", "紧急提醒前后自动保存", Icons.Filled.Movie, onClick = onOpenClips) {
+                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = p.textDim)
+                     }
+                 }
+             }
+             // Right: event log.
+             SurfaceCard(Modifier.weight(1f), padding = false) {
+-                Text("Warnings", color = p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
++                Text("提醒记录", color = p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
+                 if (state.recentEvents.isEmpty()) {
+-                    EmptyState(Icons.Filled.NotificationsNone, "All quiet", "Warnings from this drive will appear here.")
++                    EmptyState(Icons.Filled.NotificationsNone, "一路平安", "本次行程的提醒会显示在这里。")
+                 } else {
+                     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+                         state.recentEvents.asReversed().forEach { e ->
