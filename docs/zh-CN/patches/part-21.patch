@@ -1,0 +1,94 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/ui/CalibrationScreen.kt b/app/src/main/java/com/lyne/adas/l1/ui/CalibrationScreen.kt
+index 5609554..4e85dc6 100644
+--- a/app/src/main/java/com/lyne/adas/l1/ui/CalibrationScreen.kt
++++ b/app/src/main/java/com/lyne/adas/l1/ui/CalibrationScreen.kt
+@@ -57,66 +57,66 @@ fun CalibrationScreen(
+     val last = 4
+ 
+     Column(Modifier.fillMaxSize().background(p.background).padding(horizontal = 20.dp, vertical = 14.dp)) {
+-        ScreenHeader("Calibration  ${step + 1}/${last + 1}", onClose)
++        ScreenHeader("校准  ${step + 1}/${last + 1}", onClose)
+         Spacer(Modifier.height(10.dp))
+         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+             when (step) {
+                 0 -> {
+-                    StepTitle("Mount the phone")
++                    StepTitle("固定手机")
+                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                         LevelBubble(state.mountPitchDeg, state.mountRollDeg)
+                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                             val pitch = state.mountPitchDeg
+                             val roll = state.mountRollDeg
+-                            Reading("Tilt (down)", pitch?.let { "%.1f°".format(it) } ?: "--", pitch != null && pitch in -2f..12f)
+-                            Reading("Roll", "%.1f°".format(roll), abs(roll) < 3f)
++                            Reading("俯仰（向下）", pitch?.let { "%.1f°".format(it) } ?: "--", pitch != null && pitch in -2f..12f)
++                            Reading("横滚", "%.1f°".format(roll), abs(roll) < 3f)
+                             Text(
+-                                "Landscape, rear lens unobstructed, mounted firmly near the top-centre of the windshield. " +
+-                                    "Aim slightly down so the road fills the lower half. Lyne measures tilt and roll from the gravity " +
+-                                    "sensor and compensates automatically; keep roll small for best accuracy.",
++                                "横屏放置，后置镜头不被遮挡，稳固固定在挡风玻璃上方靠中间的位置。" +
++                                    "稍微朝下倾斜，让道路占据画面下半部。Lyne 会用重力传感器测量俯仰与横滚并自动补偿；" +
++                                    "横滚尽量小，精度最好。",
+                                 color = p.textDim, fontSize = 13.sp,
+                             )
+                         }
+                     }
+                 }
+                 1 -> {
+-                    StepTitle("Camera height")
+-                    Text("Ground-plane ranging uses the camera's height above the road. Pick your vehicle, then fine-tune if you know the exact mount height.", color = p.textDim, fontSize = 13.sp)
++                    StepTitle("相机高度")
++                    Text("地面平面测距依赖摄像头离地高度。先选车型；如果你知道确切的安装高度，还可以再微调。", color = p.textDim, fontSize = 13.sp)
+                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                         VehiclePreset.entries.forEach { v -> Chip(v.label, state.vehiclePreset == v) { onSetHeight(v.cameraHeightM, v) } }
+                     }
+-                    SliderRow("Mount height (m)", state.cameraHeightM, 0.8f, 3.0f) { onSetHeight(it, null) }
+-                    Text("Auto-calibration then refines it from passing cars (currently ×${"%.2f".format(state.fusion?.heightScale ?: 1f)}).", color = p.textDim, fontSize = 12.sp)
++                    SliderRow("安装高度（米）", state.cameraHeightM, 0.8f, 3.0f) { onSetHeight(it, null) }
++                    Text("之后自动校准会根据过往车辆继续修正（当前 ×${"%.2f".format(state.fusion?.heightScale ?: 1f)}）。", color = p.textDim, fontSize = 12.sp)
+                 }
+                 2 -> {
+-                    StepTitle("Field of view")
+-                    Text("Source: ${if (intr.fromDevice) "camera hardware (active array)" else "default; your phone didn't report it"}", color = p.textDim, fontSize = 12.sp)
++                    StepTitle("视野角度")
++                    Text("来源：${if (intr.fromDevice) "相机硬件（有效阵列）" else "默认值；你的手机未上报"}", color = p.textDim, fontSize = 12.sp)
+                     Text("${"%.1f".format(intr.horizontalFovDeg)}°", color = p.text, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                         Chip("–1°", false) { onSetFov(intr.horizontalFovDeg - 1f) }
+                         Chip("+1°", false) { onSetFov(intr.horizontalFovDeg + 1f) }
+-                        Chip("RESET", false) { onSetFov(null) }
++                        Chip("恢复默认", false) { onSetFov(null) }
+                     }
+-                    Text("Only change this if your phone uses a wide or zoom lens for the main camera.", color = p.textDim, fontSize = 12.sp)
++                    Text("只有当主摄使用广角或长焦镜头时才需要调整。", color = p.textDim, fontSize = 12.sp)
+                 }
+                 3 -> RangeCheckStep(state, onStartRangeCheck, onSetScale, onShareAccuracy)
+                 else -> {
+-                    StepTitle("Auto-calibration")
++                    StepTitle("自动校准")
+                     SwitchRow(
+-                        "Learn from traffic",
+-                        "Compares ground-plane and size-based distances across many ordinary cars and slowly corrects the camera height. Fully on-device.",
++                        "从车流中学习",
++                        "对比地面平面法与尺寸法在大量普通车辆上的距离差，缓慢修正相机高度。完全在本机完成。",
+                         state.autoCalEnabled, onSetAutoCal,
+                     )
+                     val conf = state.fusion?.autoCalConfidence ?: 0f
+-                    Text("Progress: ${(conf * 100).toInt()}%   height ×${"%.2f".format(state.fusion?.heightScale ?: 1f)}", color = p.text, fontSize = 14.sp)
+-                    PillButton("RESET LEARNED VALUES", p.caution, onResetAutoCal)
+-                    Text("Distances are estimates with an uncertainty shown as ±. Low-confidence estimates never raise a hard alert.", color = p.textDim, fontSize = 12.sp)
++                    Text("学习进度：${(conf * 100).toInt()}%   高度 ×${"%.2f".format(state.fusion?.heightScale ?: 1f)}", color = p.text, fontSize = 14.sp)
++                    PillButton("清除学习值", p.caution, onResetAutoCal)
++                    Text("距离是估算值，误差以 ± 表示。置信度低的估算不会触发强制警报。", color = p.textDim, fontSize = 12.sp)
+                 }
+             }
+         }
+         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+-            if (step > 0) PillButton("BACK", p.textDim) { step-- } else Spacer(Modifier.width(1.dp))
+-            if (step < last) PillButton("NEXT", p.accent) { step++ } else PillButton("DONE", p.accent, onClose)
++            if (step > 0) PillButton("上一步", p.textDim) { step-- } else Spacer(Modifier.width(1.dp))
++            if (step < last) PillButton("下一步", p.accent) { step++ } else PillButton("完成", p.accent, onClose)
+         }
+     }
+ }
