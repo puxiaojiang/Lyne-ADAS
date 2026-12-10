@@ -1,0 +1,134 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/alerts/VoiceAnnouncer.kt b/app/src/main/java/com/lyne/adas/l1/alerts/VoiceAnnouncer.kt
+index f764f62..42e195c 100644
+--- a/app/src/main/java/com/lyne/adas/l1/alerts/VoiceAnnouncer.kt
++++ b/app/src/main/java/com/lyne/adas/l1/alerts/VoiceAnnouncer.kt
+@@ -1,6 +1,7 @@
+ package com.lyne.adas.l1.alerts
+ 
+ import android.content.Context
++import android.media.AudioAttributes
+ import android.speech.tts.TextToSpeech
+ import com.lyne.adas.l1.fusion.AlertType
+ import com.lyne.adas.l1.fusion.Severity
+@@ -8,20 +9,57 @@ import com.lyne.adas.l1.logging.Log
+ import java.util.Locale
+ 
+ /**
+- * Short spoken alerts through the platform TextToSpeech engine (offline on virtually every phone,
+- * no bundled assets). Phrases are 1-2 words so they never lag the situation; each type is throttled.
++ * Spoken alerts through the phone's OWN system TextToSpeech engine — no bundled voice assets.
++ *
++ * 全部走系统自带的语音引擎（小爱、讯飞、Google 文字转语音等，手机里装哪个就用哪个），
++ * 优先切到简体中文发音；如果机身上没有中文语音包，会退回系统默认语言并在日志里留一条警告，
++ * 中文文案仍会交给引擎读（多数引擎能读，只是音色不同）。
++ *
++ * 每类提醒各自限流：紧急提醒 2.5 秒内只喊一次，普通提醒 6 秒一次；同一句话不重复念，
++ * 避免一路“车道偏离…车道偏离…”。紧急提醒用 QUEUE_FLUSH，会立刻打断正在播的普通提示。
+  */
+ class VoiceAnnouncer(context: Context) : TextToSpeech.OnInitListener {
+     private var tts: TextToSpeech? = try { TextToSpeech(context.applicationContext, this) } catch (t: Throwable) { null }
++
+     @Volatile private var ready = false
++
++    /** 实际生效的播报语言，onInit 里确定。 */
++    @Volatile var language: Locale = Locale.SIMPLIFIED_CHINESE
++        private set
++
+     private val lastSaid = LongArray(AlertType.entries.size)
++    private val lastPhrase = arrayOfNulls<String>(AlertType.entries.size)
+ 
+     override fun onInit(status: Int) {
+-        if (status != TextToSpeech.SUCCESS) { Log.w(TAG, "TTS init failed: $status"); return }
++        if (status != TextToSpeech.SUCCESS) { Log.w(TAG, "系统 TTS 初始化失败：$status"); return }
+         val t = tts ?: return
+-        runCatching { t.language = Locale.getDefault() }
+-        runCatching { t.setSpeechRate(1.15f) }
++
++        // 优先系统自带的中文语音，逐级回退：简中 → 中国区 → 任意中文。
++        var chosen: Locale? = null
++        for (candidate in listOf(Locale.SIMPLIFIED_CHINESE, Locale.CHINA, Locale.CHINESE)) {
++            val result = runCatching { t.setLanguage(candidate) }.getOrNull() ?: continue
++            if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
++                chosen = candidate
++                break
++            }
++        }
++        language = chosen ?: Locale.getDefault()
++        if (chosen == null) Log.w(TAG, "系统 TTS 没有中文语音，已回退到 $language；请在系统设置里安装中文语音包")
++
++        // 中文语速略快一点更接近导航播报；音高保持中性，避免听起来像变声。
++        runCatching { t.setSpeechRate(1.1f) }
++        runCatching { t.setPitch(1.0f) }
++        // 按"导航语音"通道播放：车机/蓝牙耳机上不会被当成音乐压低或走错音轨。
++        runCatching {
++            t.setAudioAttributes(
++                AudioAttributes.Builder()
++                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
++                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
++                    .build(),
++            )
++        }
+         ready = true
++        Log.i(TAG, "系统 TTS 就绪，播报语言=$language，引擎=${runCatching { t.defaultEngine }.getOrNull()}")
+     }
+ 
+     fun say(type: AlertType, severity: Severity, speedLimit: Int?) {
+@@ -29,22 +67,46 @@ class VoiceAnnouncer(context: Context) : TextToSpeech.OnInitListener {
+         val now = System.currentTimeMillis()
+         val minGap = if (severity == Severity.CRITICAL) 2500L else 6000L
+         if (now - lastSaid[type.ordinal] < minGap) return
+-        val phrase = when (type) {
+-            AlertType.FCW -> if (severity == Severity.CRITICAL) "Brake!" else "Vehicle ahead"
+-            AlertType.VRU -> if (severity == Severity.CRITICAL) "Pedestrian!" else "Watch for pedestrians"
+-            AlertType.HEADWAY -> "Keep distance"
+-            AlertType.LDW -> "Lane"
+-            AlertType.OVERSPEED -> speedLimit?.let { "Speed limit $it" } ?: "Slow down"
+-            AlertType.STOP -> "Stop sign"
+-            AlertType.LEAD_GO -> "Traffic moving"
+-            AlertType.ANIMAL -> "Animal ahead"
+-        }
++
++        val phrase = phrase(type, severity, speedLimit) ?: return
++        // 同一句话不重复念；升级成紧急提醒时允许立刻再喊一次。
++        if (phrase == lastPhrase[type.ordinal] && severity != Severity.CRITICAL) return
++
+         lastSaid[type.ordinal] = now
++        lastPhrase[type.ordinal] = phrase
+         val mode = if (severity == Severity.CRITICAL) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+-        runCatching { tts?.speak(phrase, mode, null, type.name) }
++        val accepted = runCatching { tts?.speak(phrase, mode, null, "${type.name}-$now") }.getOrNull()
++        Log.i(TAG, "播报「$phrase」${if (accepted == TextToSpeech.SUCCESS) "" else "（引擎未接受：$accepted）"}")
++    }
++
++    /** 中文播报词：短、能听清、不啰嗦；紧急级别用命令句，普通级别用提示句。 */
++    private fun phrase(type: AlertType, severity: Severity, speedLimit: Int?): String = when (type) {
++        AlertType.FCW -> when (severity) {
++            Severity.CRITICAL -> "刹车！前方车辆太近"
++            Severity.CAUTION -> "前方有车"
++            else -> "注意前方车辆"
++        }
++        AlertType.VRU -> if (severity == Severity.CRITICAL) "注意行人！" else "前方有行人"
++        AlertType.HEADWAY -> if (severity == Severity.CRITICAL) "车距太近" else "保持车距"
++        AlertType.LDW -> "车道偏离"
++        AlertType.OVERSPEED -> if (speedLimit != null) "限速${speedLimit}公里，注意车速" else "注意车速"
++        AlertType.STOP -> "前方停止标志"
++        AlertType.LEAD_GO -> "前车已起步"
++        AlertType.ANIMAL -> if (severity == Severity.CRITICAL) "注意动物！" else "前方有动物"
++    }
++
++    /** 设置页“试听”用：按当前系统语音念一句样例，方便确认中文语音包是否装好。 */
++    fun preview(): Boolean {
++        if (!ready) return false
++        val phrase = "语音播报已就绪，刹车、注意行人、车道偏离"
++        val rc = runCatching {
++            tts?.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "preview-${System.currentTimeMillis()}")
++        }.getOrNull()
++        Log.i(TAG, "试听「$phrase」language=$language 引擎=${runCatching { tts?.defaultEngine }.getOrNull()} 结果=$rc")
++        return rc == TextToSpeech.SUCCESS
+     }
+ 
+-    fun close() { runCatching { tts?.shutdown() }; tts = null; ready = false }
++    fun close() { runCatching { tts?.stop() }; runCatching { tts?.shutdown() }; tts = null; ready = false }
+ 
+     companion object { private const val TAG = "Voice" }
+ }
