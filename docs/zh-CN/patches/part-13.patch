@@ -1,0 +1,19 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/perf/DeviceGuidance.kt b/app/src/main/java/com/lyne/adas/l1/perf/DeviceGuidance.kt
+index 805792c..2dfcbd7 100644
+--- a/app/src/main/java/com/lyne/adas/l1/perf/DeviceGuidance.kt
++++ b/app/src/main/java/com/lyne/adas/l1/perf/DeviceGuidance.kt
+@@ -2,10 +2,10 @@ package com.lyne.adas.l1.perf
+ 
+ /** A small, non-intrusive HUD hint about the phone itself (not the road). */
+ enum class DeviceHint(val text: String) {
+-    PLUG_IN("Plug in charger"),
+-    PHONE_HOT("Phone hot — use a vent mount, keep out of sun"),
+-    LOCATION_OFF("Location is off — turn it on for speed-aware warnings"),
+-    NO_GPS("No GPS speed — warnings are limited"),
++    PLUG_IN("建议接上车充"),
++    PHONE_HOT("手机过热 — 改用出风口支架，避免日晒"),
++    LOCATION_OFF("定位已关闭 — 开启后才有基于车速的提醒"),
++    NO_GPS("无 GPS 车速 — 提醒能力受限"),
+ }
+ 
+ /** Speed source health for the driver hint. */

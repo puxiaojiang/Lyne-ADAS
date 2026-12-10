@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/pipeline/AdasUiState.kt b/app/src/main/java/com/lyne/adas/l1/pipeline/AdasUiState.kt
+index f65bb85..94dab5f 100644
+--- a/app/src/main/java/com/lyne/adas/l1/pipeline/AdasUiState.kt
++++ b/app/src/main/java/com/lyne/adas/l1/pipeline/AdasUiState.kt
+@@ -15,7 +15,7 @@ data class AdasUiState(
+     val error: String? = null,
+     val tier: DeviceTier = DeviceTier.B,
+     val profile: TierProfile = TierProfile.TIER_B,
+-    val probeSummary: String = "probing…",
++    val probeSummary: String = "检测中…",
+     val usingStub: Boolean = true, // object detector is a stub (no real weights)
+     val signStub: Boolean = true,  // sign classifier is a stub (no speed-limit model)
+     val debugInject: Boolean = false,
