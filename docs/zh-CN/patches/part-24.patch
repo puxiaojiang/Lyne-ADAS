@@ -1,0 +1,37 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/ui/ClipsScreen.kt b/app/src/main/java/com/lyne/adas/l1/ui/ClipsScreen.kt
+index d8ee311..e55510a 100644
+--- a/app/src/main/java/com/lyne/adas/l1/ui/ClipsScreen.kt
++++ b/app/src/main/java/com/lyne/adas/l1/ui/ClipsScreen.kt
+@@ -22,11 +22,11 @@ import java.util.Locale
+ @Composable
+ fun ClipsScreen(clips: List<File>, onPlay: (File) -> Unit, onShare: (File) -> Unit, onClose: () -> Unit) {
+     val p = palette()
+-    LyneScaffold("Dashcam clips", onClose, subtitle = if (clips.isEmpty()) null else "${clips.size} saved · kept around critical warnings") {
++    LyneScaffold("行车片段", onClose, subtitle = if (clips.isEmpty()) null else "已保存 ${clips.size} 段 · 紧急提醒前后保留") {
+         if (clips.isEmpty()) {
+             EmptyState(
+-                Icons.Filled.VideocamOff, "No clips yet",
+-                "With the event dashcam on (Settings › Camera), Lyne saves a short clip around every critical warning.",
++                Icons.Filled.VideocamOff, "还没有片段",
++                "开启“事件录像”（设置 › 相机）后，Lyne 会在每次紧急提醒前后保存一段短片。",
+             )
+         } else {
+             Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+@@ -35,8 +35,8 @@ fun ClipsScreen(clips: List<File>, onPlay: (File) -> Unit, onShare: (File) -> Un
+                         if (i > 0) RowDivider()
+                         ListRow(stamp(f), "%.1f MB".format(f.length() / 1e6), Icons.Filled.Videocam, onClick = { onPlay(f) }) {
+                             Row {
+-                                IconButton(Icons.Filled.PlayArrow, "Play", p.accent, { onPlay(f) })
+-                                IconButton(Icons.Filled.Share, "Share", p.text, { onShare(f) })
++                                IconButton(Icons.Filled.PlayArrow, "播放", p.accent, { onPlay(f) })
++                                IconButton(Icons.Filled.Share, "分享", p.text, { onShare(f) })
+                             }
+                         }
+                     }
+@@ -48,5 +48,5 @@ fun ClipsScreen(clips: List<File>, onPlay: (File) -> Unit, onShare: (File) -> Un
+ 
+ private fun stamp(f: File): String {
+     val ms = f.name.removePrefix("clip_").removeSuffix(".mp4").toLongOrNull() ?: f.lastModified()
+-    return SimpleDateFormat("EEE d MMM, HH:mm:ss", Locale.getDefault()).format(Date(ms))
++    return SimpleDateFormat("M月d日 EEE HH:mm:ss", Locale.getDefault()).format(Date(ms))
+ }
