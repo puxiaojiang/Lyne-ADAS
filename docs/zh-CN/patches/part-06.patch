@@ -1,0 +1,196 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/ui/SettingsScreen.kt b/app/src/main/java/com/lyne/adas/l1/ui/SettingsScreen.kt
+index ed49d61..d13ec47 100644
+--- a/app/src/main/java/com/lyne/adas/l1/ui/SettingsScreen.kt
++++ b/app/src/main/java/com/lyne/adas/l1/ui/SettingsScreen.kt
+@@ -69,6 +69,8 @@ fun SettingsScreen(
+     onClose: () -> Unit,
+     onOpenCalibration: () -> Unit = {},
+     onOpenClips: () -> Unit = {},
++    /** 试听系统自带的中文语音包。 */
++    onPreviewVoice: () -> Unit = {},
+     /** Extra cards supplied by the host (e.g. the car Bluetooth reminder). */
+     extraCards: @Composable () -> Unit = {},
+ ) {
+@@ -76,12 +78,12 @@ fun SettingsScreen(
+     var showDev by rememberSaveable { mutableStateOf(false) }
+     var showSafety by rememberSaveable { mutableStateOf(false) }
+ 
+-    LyneScaffold("Settings", onClose) {
++    LyneScaffold("设置", onClose) {
+         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+ 
+-            SectionLabel("Warnings")
++            SectionLabel("提醒")
+             SurfaceCard {
+-                ListRow("Sensitivity", state.sensitivity.blurb(), Icons.Filled.Tune)
++                ListRow("灵敏度", state.sensitivity.blurb(), Icons.Filled.Tune)
+                 FlowRow(
+                     Modifier.padding(start = 66.dp, end = 16.dp, bottom = 12.dp),
+                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+@@ -89,14 +91,20 @@ fun SettingsScreen(
+                     SensitivityPreset.entries.forEach { s -> Chip(s.label(), state.sensitivity == s) { onSetSensitivity(s) } }
+                 }
+                 RowDivider()
+-                SwitchRow("Voice alerts", "Short spoken cues such as \"Brake\" and \"Pedestrian\"", config.voiceAlerts, Icons.AutoMirrored.Filled.VolumeUp) {
++                SwitchRow("语音播报", "用系统语音播报“刹车”“注意行人”等简短提示", config.voiceAlerts, Icons.AutoMirrored.Filled.VolumeUp) {
+                     onApplyConfig(config.copy(voiceAlerts = it))
+                 }
++                if (config.voiceAlerts) LyneButton(
++                    text = "试听语音",
++                    onClick = { onPreviewVoice() },
++                    modifier = Modifier.padding(start = 66.dp, end = 16.dp, bottom = 12.dp),
++                    style = ButtonStyle.TONAL,
++                )
+             }
+ 
+-            SectionLabel("Display")
++            SectionLabel("显示")
+             SurfaceCard {
+-                ListRow("Theme", "Auto follows the light outside", Icons.Filled.DarkMode)
++                ListRow("主题", "自动：跟随车外光线", Icons.Filled.DarkMode)
+                 FlowRow(
+                     Modifier.padding(start = 66.dp, end = 16.dp, bottom = 12.dp),
+                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+@@ -105,25 +113,25 @@ fun SettingsScreen(
+                 }
+             }
+ 
+-            SectionLabel("Camera")
++            SectionLabel("相机")
+             SurfaceCard {
+                 ListRow(
+-                    "Calibration", if (state.calibrated) "Mount, camera height and accuracy check" else "Not set up yet: pick your vehicle for accurate distances",
++                    "校准", if (state.calibrated) "支架、相机高度与精度校验" else "尚未设置：选择车型以获得准确距离",
+                     Icons.Filled.Straighten, iconTint = if (state.calibrated) p.accent else p.caution, onClick = onOpenCalibration,
+                 ) { Chevron() }
+                 RowDivider()
+-                SwitchRow("Event dashcam", "Saves a short clip around every critical warning", config.dashcamEnabled, Icons.Filled.Videocam) {
++                SwitchRow("事件录像", "每次紧急提醒前后保存一段短片", config.dashcamEnabled, Icons.Filled.Videocam) {
+                     onApplyConfig(config.copy(dashcamEnabled = it))
+                 }
+                 RowDivider()
+-                ListRow("Saved clips", "Play or share dashcam clips", Icons.Filled.Movie, onClick = onOpenClips) { Chevron() }
++                ListRow("已保存片段", "播放或分享行车片段", Icons.Filled.Movie, onClick = onOpenClips) { Chevron() }
+             }
+ 
+             extraCards()
+ 
+-            SectionLabel("About")
++            SectionLabel("关于")
+             SurfaceCard {
+-                ListRow("Safety information", "Lyne warns; it never controls the car", Icons.Filled.Shield, onClick = { showSafety = !showSafety }) {
++                ListRow("安全说明", "Lyne 只做提醒，从不控制车辆", Icons.Filled.Shield, onClick = { showSafety = !showSafety }) {
+                     Icon(if (showSafety) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = p.textDim)
+                 }
+                 AnimatedVisibility(showSafety) {
+@@ -133,15 +141,15 @@ fun SettingsScreen(
+                 }
+                 RowDivider()
+                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
+-                ListRow("Privacy policy", "Everything runs on this phone. No account, no uploads.", Icons.Filled.Lock,
++                ListRow("隐私政策", "全部在本机运行：无需账号，不上传任何数据。", Icons.Filled.Lock,
+                     onClick = { runCatching { uri.openUri(PRIVACY_URL) } }) { Chevron() }
+                 RowDivider()
+-                ListRow("Version", "Lyne ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Icons.Filled.Info)
++                ListRow("版本", "Lyne ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Icons.Filled.Info)
+             }
+ 
+-            SectionLabel("Advanced")
++            SectionLabel("高级")
+             SurfaceCard {
+-                ListRow("Developer options", "Diagnostics, logs, bench testing and thresholds", Icons.Filled.Code, onClick = { showDev = !showDev }) {
++                ListRow("开发者选项", "诊断、日志、台架测试与阈值", Icons.Filled.Code, onClick = { showDev = !showDev }) {
+                     Icon(if (showDev) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = p.textDim)
+                 }
+                 AnimatedVisibility(showDev) { DeveloperOptions(state, config, onApplyConfig, onSetTier, onTogglePerf, onShareAccuracyLog) }
+@@ -164,11 +172,11 @@ private fun DeveloperOptions(
+     val ctx = LocalContext.current
+     Column {
+         RowDivider()
+-        SwitchRow("Performance overlay", "FPS, latency, memory and thermal state on the driving screen", state.showPerf, Icons.Filled.Speed) { onTogglePerf() }
++        SwitchRow("性能浮层", "在驾驶界面显示帧率、延迟、内存与温度状态", state.showPerf, Icons.Filled.Speed) { onTogglePerf() }
+         RowDivider()
+         SwitchRow(
+-            "Video test mode",
+-            "For pointing the phone at driving footage on a screen: assumes a fixed speed and freezes auto-calibration",
++            "视频测试模式",
++            "手机对着屏幕里的行车视频时使用：固定车速并冻结自动校准",
+             config.videoTestMode, Icons.Filled.Movie,
+         ) { onApplyConfig(config.copy(videoTestMode = it)) }
+         if (config.videoTestMode) {
+@@ -177,39 +185,39 @@ private fun DeveloperOptions(
+             }
+         }
+         RowDivider()
+-        SwitchRow("Accuracy log (CSV)", "Per-frame lead distance, uncertainty, TTC and speed", config.accuracyLog, Icons.Filled.BugReport) {
++        SwitchRow("精度日志（CSV）", "逐帧记录前车距离、不确定度、TTC 与车速", config.accuracyLog, Icons.Filled.BugReport) {
+             onApplyConfig(config.copy(accuracyLog = it))
+         }
+         if (config.accuracyLog) Column(Modifier.padding(start = 66.dp, bottom = 12.dp)) {
+-            LyneButton("Share latest CSV", onShareAccuracyLog, style = ButtonStyle.TONAL)
++            LyneButton("分享最新 CSV", onShareAccuracyLog, style = ButtonStyle.TONAL)
+         }
+         RowDivider()
+-        SwitchRow("Event sidecar (JSONL)", "One line per warning, exportable from the Trip screen", config.emitRovixSidecar, Icons.Filled.Code) {
++        SwitchRow("事件侧写（JSONL）", "每条提醒一行，可在行程页导出", config.emitRovixSidecar, Icons.Filled.Code) {
+             onApplyConfig(config.copy(emitRovixSidecar = it))
+         }
+         RowDivider()
+-        SwitchRow("Synthetic demo", "Animated test vehicle, lane and sign for trying the display indoors", config.debugInjectSynthetic, Icons.Filled.Movie) {
++        SwitchRow("合成演示", "室内试界面：用动画模拟前车、车道与标志", config.debugInjectSynthetic, Icons.Filled.Movie) {
+             onApplyConfig(config.copy(debugInjectSynthetic = it))
+         }
+         val crashes = remember { CrashReporter.list(ctx).size }
+         if (crashes > 0) {
+             RowDivider()
+-            ListRow("Crash reports", "$crashes saved on this phone", Icons.Filled.BugReport, iconTint = p.caution, onClick = { CrashReporter.share(ctx) }) {
+-                Text("Share", color = p.accent, fontWeight = FontWeight.SemiBold)
++            ListRow("崩溃报告", "本机已保存 $crashes 条", Icons.Filled.BugReport, iconTint = p.caution, onClick = { CrashReporter.share(ctx) }) {
++                Text("分享", color = p.accent, fontWeight = FontWeight.SemiBold)
+             }
+         }
+         RowDivider()
+         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+-            Text("Thresholds", color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+-            SliderRow("Collision caution (TTC s)", config.ttcCautionSec, 1.5f, 4f) { onApplyConfig(config.copy(ttcCautionSec = it)) }
+-            SliderRow("Collision critical (TTC s)", config.ttcCriticalSec, 0.8f, 2.5f) { onApplyConfig(config.copy(ttcCriticalSec = it)) }
+-            SliderRow("Tailgating warning (headway s)", config.headwayWarnSec, 0.5f, 2.5f) { onApplyConfig(config.copy(headwayWarnSec = it)) }
+-            SliderRow("Detection confidence", config.objectScoreThreshold, 0.25f, 0.7f) { onApplyConfig(config.copy(objectScoreThreshold = it)) }
++            Text("阈值", color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
++            SliderRow("碰撞预警（TTC 秒）", config.ttcCautionSec, 1.5f, 4f) { onApplyConfig(config.copy(ttcCautionSec = it)) }
++            SliderRow("碰撞紧急（TTC 秒）", config.ttcCriticalSec, 0.8f, 2.5f) { onApplyConfig(config.copy(ttcCriticalSec = it)) }
++            SliderRow("车距过近提醒（时距 秒）", config.headwayWarnSec, 0.5f, 2.5f) { onApplyConfig(config.copy(headwayWarnSec = it)) }
++            SliderRow("检测置信度", config.objectScoreThreshold, 0.25f, 0.7f) { onApplyConfig(config.copy(objectScoreThreshold = it)) }
+             Spacer(Modifier.height(8.dp))
+-            Text("Device tier (rebuilds the pipeline)", color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
++            Text("设备档位（会重建管线）", color = p.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+             Spacer(Modifier.height(8.dp))
+             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+-                Chip("Auto", false) { onSetTier(null) }
++                Chip("自动", false) { onSetTier(null) }
+                 DeviceTier.entries.forEach { t -> Chip(t.name, state.tier == t) { onSetTier(t) } }
+             }
+             Text(state.probeSummary, color = p.textDim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+@@ -221,17 +229,17 @@ private fun DeveloperOptions(
+ private fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = palette().textDim)
+ 
+ private fun SensitivityPreset.label() = when (this) {
+-    SensitivityPreset.CALM -> "Calm"; SensitivityPreset.NORMAL -> "Normal"; SensitivityPreset.AGGRESSIVE -> "Alert"
++    SensitivityPreset.CALM -> "平缓"; SensitivityPreset.NORMAL -> "标准"; SensitivityPreset.AGGRESSIVE -> "灵敏"
+ }
+ 
+ private fun SensitivityPreset.blurb() = when (this) {
+-    SensitivityPreset.CALM -> "Fewest nuisance alerts: needs more evidence before sounding"
+-    SensitivityPreset.NORMAL -> "Balanced timing for everyday driving"
+-    SensitivityPreset.AGGRESSIVE -> "Reacts to weaker evidence: expect more caution chimes"
++    SensitivityPreset.CALM -> "最少误报：需要更多证据才触发"
++    SensitivityPreset.NORMAL -> "日常驾驶的平衡设定"
++    SensitivityPreset.AGGRESSIVE -> "证据较弱即触发：提醒会更频繁"
+ }
+ 
+ private fun DayNightMode.label() = when (this) {
+-    DayNightMode.AUTO -> "Auto"; DayNightMode.DAY -> "Day"; DayNightMode.NIGHT -> "Night"
++    DayNightMode.AUTO -> "自动"; DayNightMode.DAY -> "日间"; DayNightMode.NIGHT -> "夜间"
+ }
+ 
+ /** Section card with a title, for host-supplied cards (e.g. the car reminder). */
