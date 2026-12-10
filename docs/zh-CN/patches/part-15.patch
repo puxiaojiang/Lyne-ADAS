@@ -1,0 +1,26 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/startup/CarConnectReceiver.kt b/app/src/main/java/com/lyne/adas/l1/startup/CarConnectReceiver.kt
+index 5ef67cd..a4294e7 100644
+--- a/app/src/main/java/com/lyne/adas/l1/startup/CarConnectReceiver.kt
++++ b/app/src/main/java/com/lyne/adas/l1/startup/CarConnectReceiver.kt
+@@ -82,8 +82,8 @@ class CarConnectReceiver : BroadcastReceiver() {
+             val nm = context.getSystemService(NotificationManager::class.java) ?: return
+             if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+             nm.createNotificationChannel(
+-                NotificationChannel(CHANNEL_ID, "Car connected reminder", NotificationManager.IMPORTANCE_HIGH).apply {
+-                    description = "Reminds you to start Lyne when your car's Bluetooth connects"
++                NotificationChannel(CHANNEL_ID, "车机连接提醒", NotificationManager.IMPORTANCE_HIGH).apply {
++                    description = "车内蓝牙连上时提醒你打开 Lyne"
+                 },
+             )
+         }
+@@ -109,8 +109,8 @@ class CarConnectReceiver : BroadcastReceiver() {
+             val pi = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+             val n = NotificationCompat.Builder(context, CHANNEL_ID)
+                 .setSmallIcon(R.drawable.ic_stat_lyne)
+-                .setContentTitle("Car connected — tap to start Lyne")
+-                .setContentText("Mount the phone before you drive.")
++                .setContentTitle("车机已连接 — 点一下打开 Lyne")
++                .setContentText("开车前先把手机固定好。")
+                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                 .setContentIntent(pi)
