@@ -1,0 +1,32 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/config/SafetyDisclaimer.kt b/app/src/main/java/com/lyne/adas/l1/config/SafetyDisclaimer.kt
+index 877b79d..3306989 100644
+--- a/app/src/main/java/com/lyne/adas/l1/config/SafetyDisclaimer.kt
++++ b/app/src/main/java/com/lyne/adas/l1/config/SafetyDisclaimer.kt
+@@ -6,19 +6,19 @@ package com.lyne.adas.l1.config
+  * asked again.
+  */
+ object SafetyDisclaimer {
+-    const val VERSION = 1
++    const val VERSION = 2
+ 
+-    const val TITLE = "Before you drive"
++    const val TITLE = "开车之前"
+ 
+     val POINTS: List<String> = listOf(
+-        "Warning-only: Lyne never brakes, steers or controls your vehicle in any way.",
+-        "Not certified: Lyne is not a certified safety system and is not a substitute for a vehicle's own driver-assistance features.",
+-        "Keep your eyes on the road. Do not look at or operate the phone while driving; you are always responsible for driving safely.",
+-        "Mount the phone securely where it does not block your view, airbags or controls, and follow local laws on phone mounts.",
+-        "Lyne can miss hazards or warn late, especially at night, in rain, glare or unusual traffic. Never rely on it to stay safe.",
++        "只做提醒：Lyne 不会以任何方式刹车、转向或接管你的车辆。",
++        "非认证系统：Lyne 不是经过认证的安全系统，也不能替代车辆原厂的驾驶辅助功能。",
++        "请始终注视路面。行车中不要看屏幕或操作手机；安全驾驶的责任始终在你。",
++        "请把手机稳固固定在不妨碍视线、安全气囊和操作的位置，并遵守当地关于手机支架的法规。",
++        "Lyne 可能漏检或报警偏晚，夜间、雨天、强光或复杂交通下尤其明显。绝不要依赖它来保证安全。",
+     )
+ 
+-    const val ACCEPT_LABEL = "I UNDERSTAND"
++    const val ACCEPT_LABEL = "我已了解"
+ 
+     /** True if the user has not yet accepted the current disclaimer text. */
+     fun needsAcceptance(acceptedVersion: Int): Boolean = acceptedVersion < VERSION

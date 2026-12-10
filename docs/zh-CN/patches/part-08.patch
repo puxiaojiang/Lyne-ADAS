@@ -1,0 +1,21 @@
+diff --git a/app/src/main/java/com/lyne/adas/l1/calibration/CalibrationStore.kt b/app/src/main/java/com/lyne/adas/l1/calibration/CalibrationStore.kt
+index b479592..d74981b 100644
+--- a/app/src/main/java/com/lyne/adas/l1/calibration/CalibrationStore.kt
++++ b/app/src/main/java/com/lyne/adas/l1/calibration/CalibrationStore.kt
+@@ -4,11 +4,11 @@ import android.content.Context
+ 
+ /** Vehicle-type presets for the camera mount height above the road (metres). */
+ enum class VehiclePreset(val label: String, val cameraHeightM: Float) {
+-    HATCHBACK("Hatchback", 1.18f),
+-    SEDAN("Sedan", 1.25f),
+-    SUV("SUV / Crossover", 1.45f),
+-    PICKUP("Pickup / Van", 1.65f),
+-    TRUCK("Truck / Bus", 2.3f),
++    HATCHBACK("两厢车", 1.18f),
++    SEDAN("轿车", 1.25f),
++    SUV("SUV／跨界车", 1.45f),
++    PICKUP("皮卡／面包车", 1.65f),
++    TRUCK("卡车／客车", 2.3f),
+ }
+ 
+ /**
